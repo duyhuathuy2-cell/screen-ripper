@@ -221,12 +221,24 @@ class Portal {
     if (message.error) request.reject(Error(message.error));
     else request.resolve(image ? { ...message, image } : message);
   }
-  send(op, values) {
-    return new Promise((resolve, reject) => {
-      if (!this.child) throw Error(ENDED);
+    send(op, values) {
+      return new Promise((resolve, reject) => {
+      const stdin = this.child?.stdin;
+      if (!stdin || stdin.destroyed || stdin.writableEnded) {
+        return reject(Error(ENDED));
+      }
       const id = ++this.id;
       this.requests.set(id, { resolve, reject });
-      this.child.stdin.write(JSON.stringify({ ...values, id, op }) + "\n");
+      try {
+        stdin.write(JSON.stringify({ ...values, id, op }) + "\n", (err) => {
+          if (err && this.requests.delete(id)) {
+            reject(Error(ENDED));
+          }
+        });
+      } catch {
+        this.requests.delete(id);
+        reject(Error(ENDED));
+      }
     });
   }
   async call(op, values) {
