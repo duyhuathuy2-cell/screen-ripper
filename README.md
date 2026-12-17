@@ -2,6 +2,8 @@
 
 Windows 10/11 x64 中文语音与文字桌面助手，支持打开应用、鼠标操作、键盘输入和音量调节。初次使用保留操作审查，按 Esc 中止任务。当前版本未签名，供私有验收。
 
+> GPT 模型的使用体验因人而异，可能不符合你的预期，建议先试用 **DeepSeek**。
+
 ## 快速开始
 
 1. 登录有权限的 GitHub 账号，从 [0.9.2 发布页](https://github.com/duyhuathuy2-cell/screen-ripper/releases/tag/v0.9.2) 下载 ScreenRipper-0.9.2-win-x64.zip，核对 SHA-256。
