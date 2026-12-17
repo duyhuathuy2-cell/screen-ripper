@@ -201,6 +201,7 @@ const ui = (name, data) =>
   bar && !bar.isDestroyed() && bar.webContents.send("ui", name, data);
 const status = (text) => ui("status", text);
 const primary = () => screen.getPrimaryDisplay();
+const windowsCapture = process.platform === "win32";
 const useSnapshots = () =>
   process.platform === "win32" && provider() === "deepseek";
 const { primarySnapshot } = require("./primary-snapshot");
@@ -438,6 +439,7 @@ setupHandler("permissions", async (_, action) => {
 });
 setupHandler("testScreen", async () => {
   if (driver.gnome) await testSharing();
+  else if (windowsCapture) await primarySnapshot(desktopCapturer, primary);
   else if (driver.hypr) await capture();
   else return false;
   return true;
@@ -677,7 +679,7 @@ async function media(kind, arg) {
     const shot = await desktopChain.snapshot(primary);
     if (shot) return shot;
   }
-  if ((compositor || useSnapshots()) && kind !== "record") {
+  if ((compositor || windowsCapture) && kind !== "record") {
     let img = compositor
       ? await capture()
       : await primarySnapshot(desktopCapturer, primary);
@@ -1510,7 +1512,7 @@ ipcMain.handle("voice", async (_, automatic = false) => {
   watchEscape();
   status(tr("Listening…"));
   return {
-    capture: !compositor && !useSnapshots(),
+    capture: !compositor && !windowsCapture,
     realtime: !!client.worker,
     rate: client.rate || 24000,
   };

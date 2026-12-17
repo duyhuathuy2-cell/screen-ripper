@@ -226,16 +226,29 @@ async function startVoice(automatic) {
         autoGainControl: !prefs.compact || prefs.nearMode === "normal",
       },
     })
+    .catch(async (error) => {
+      const incompatible = (e) =>
+        e.name === "OverconstrainedError" ||
+        /invalid capture constraints/i.test(e.message);
+      if (v !== version || !incompatible(error)) throw error;
+      try {
+        return await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (retry) {
+        if (v !== version || !incompatible(retry)) throw retry;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        if (v !== version) throw retry;
+        return navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+    })
     .catch((error) => {
-      if (
-        v !== version ||
-        !(
-          error.name === "OverconstrainedError" ||
-          error.message === "Invalid capture constraints"
-        )
-      )
-        throw error;
-      return navigator.mediaDevices.getUserMedia({ audio: true });
+      if (prefs.platform !== "win32") throw error;
+      if (error.name === "NotAllowedError")
+        throw Error(
+          "麦克风权限被拒绝，请在 Windows 隐私设置中允许桌面应用访问麦克风。",
+        );
+      if (error.name === "NotFoundError")
+        throw Error("找不到麦克风，请检查 Windows 声音设置中的输入设备。");
+      throw Error("麦克风启动失败，请检查默认输入设备后重试。" + error.message);
     });
   if (v !== version) {
     mic.getTracks().forEach((t) => t.stop());

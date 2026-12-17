@@ -4,7 +4,7 @@ Windows 10/11 x64 中文语音与文字桌面助手，支持打开应用、鼠�
 
 ## 快速开始
 
-1. 登录有权限的 GitHub 账号，从 [0.9.0 发布页](https://github.com/duyhuathuy2-cell/screen-ripper/releases/tag/v0.9.0) 下载 ScreenRipper-0.9.0-win-x64.zip，核对 SHA-256。
+1. 登录有权限的 GitHub 账号，从 [0.9.1 发布页](https://github.com/duyhuathuy2-cell/screen-ripper/releases/tag/v0.9.1) 下载 ScreenRipper-0.9.1-win-x64.zip，核对 SHA-256。
 2. 完整解压，保留所有子目录。运行 **屏幕撕裂者.exe**。无需在电脑上安装 Python 或 Conda。
 3. 本机 Codex 通过 CLI 或商店版的 app-server 自动检测 ChatGPT 登录和视觉模型。首次检测不到可用会话会显示 DeepSeek。可以在设置中重新选择 Codex。
 4. DeepSeek 及自定义 API 使用者填写自己的密钥。自定义 API 需兼容 OpenAI Chat Completions、图片输入和工具调用。
@@ -32,7 +32,7 @@ Windows 10/11 x64 中文语音与文字桌面助手，支持打开应用、鼠�
 
 ~~~powershell
 npm.cmd ci
-./scripts/restore-runtime.ps1 -PortableZip "$HOME\Downloads\ScreenRipper-0.9.0-win-x64.zip"
+./scripts/restore-runtime.ps1 -PortableZip "$HOME\Downloads\ScreenRipper-0.9.1-win-x64.zip"
 npm.cmd run check
 npm.cmd run smoke
 npm.cmd start

@@ -95,6 +95,7 @@ function loadBar(options = {}) {
   }
   const sandbox = {
     document,
+    setTimeout,
     ResizeObserver: class {
       observe() {}
     },
@@ -280,4 +281,19 @@ test("Windows bar keeps the takeover notice inline", async () => {
   await ui("status", "Complete");
   assert.equal(elements.get("state").textContent, "");
   assert.equal(elements.get("response").hidden, false);
+});
+
+test("Voice retries a transient default device constraint error only once", async () => {
+  let calls = 0;
+  const { submit, sent, ui } = loadBar({
+    getUserMedia: async ({ audio }) => {
+      if (++calls < 3) throw Error("Invalid capture constraints.");
+      assert.equal(audio, true);
+      return { getAudioTracks: () => [{}], getTracks: () => [] };
+    },
+  });
+  await submit();
+  assert.equal(calls, 3);
+  assert.deepEqual(sent, []);
+  await ui("reset");
 });
