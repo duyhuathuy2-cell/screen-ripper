@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="tile" x2=".8" y2="1">
+      <stop stop-color="#2c194f"/><stop offset=".6" stop-color="#130f25"/><stop offset="1" stop-color="#090914"/>
+    </linearGradient>
+    <linearGradient id="bone" x2=".32" y2="1">
+      <stop stop-color="#ffffff"/><stop offset=".65" stop-color="#f0edff"/><stop offset="1" stop-color="#b5a4eb"/>
+    </linearGradient>
+    <linearGradient id="cut" x2=".8" y2="1">
+      <stop stop-color="#ff81cd"/><stop offset=".52" stop-color="#fa37a3"/><stop offset="1" stop-color="#9251ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="5" width="246" height="246" rx="56" fill="url(#tile)" stroke="#643faa" stroke-width="5"/>
+  <path fill="url(#bone)" fill-rule="evenodd" d="M128 36C79 36 43 65 43 109L50 153Q52 165 65 169L83 176L88 202L103 212V186H113V217H123V186H133V217H143V186H153V212L168 202L173 176L191 169Q204 165 206 153L213 109C213 65 177 36 128 36Z
+  M69 103Q65 100 64 111C62 137 73 151 91 151Q112 150 116 125Z
+  M187 103Q191 100 192 111C194 137 183 151 165 151Q144 150 140 125Z
+  M128 145L115 171L128 167L141 171Z"/>
+  <path d="M214 17L105 102L138 105L42 239L166 116L139 110Z" fill="#160b2c" stroke="#160b2c" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M222 13L108 103L141 106L39 241L164 115L136 110Z" fill="url(#cut)"/>
+</svg>

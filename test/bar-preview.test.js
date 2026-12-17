@@ -1,0 +1,283 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+function loadBar(options = {}) {
+  const elements = new Map();
+  const sent = [];
+  let emit;
+  function element(id, extra = {}) {
+    const classes = new Set();
+    return {
+      id,
+      value: "",
+      placeholder: "",
+      textContent: "",
+      hidden: false,
+      children: [],
+      style: {},
+      offsetHeight: 0,
+      scrollHeight: 0,
+      clientHeight: 0,
+      scrollTop: 0,
+      classList: {
+        toggle(name, on) {
+          if (on) classes.add(name);
+          else classes.delete(name);
+        },
+        contains: (name) => classes.has(name),
+      },
+      setAttribute(name, value) {
+        this[name] = value;
+      },
+      focus() {},
+      ...extra,
+    };
+  }
+  const prompt = element("prompt", { placeholder: "Ask 屏幕撕裂者…" });
+  elements.set("prompt", prompt);
+  for (const id of [
+    "answer",
+    "go",
+    "stop",
+    "state",
+    "identity",
+    "approval",
+    "response",
+    "dismiss",
+    "command",
+    "settings",
+    "back",
+  ]) {
+    elements.set(
+      id,
+      element(id, {
+        hidden: [
+          "identity",
+          "approval",
+          "response",
+          "stop",
+          "settings",
+        ].includes(id),
+      }),
+    );
+  }
+  const document = {
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, element(id));
+      return elements.get(id);
+    },
+    querySelector: () => element("main"),
+    createElement: (tag) => element(tag, { muted: false }),
+    onkeydown: null,
+  };
+  const stream = {
+    getAudioTracks: () => [{ onended: null }],
+    getTracks: () => [],
+  };
+  class AudioContext {
+    constructor() {
+      this.audioWorklet = { addModule: async () => {} };
+      this.destination = {};
+    }
+    createMediaStreamSource() {
+      return { connect: () => ({ connect: () => ({}) }) };
+    }
+    async resume() {}
+    async close() {}
+  }
+  class AudioWorkletNode {
+    constructor() {
+      this.port = {};
+    }
+  }
+  const sandbox = {
+    document,
+    ResizeObserver: class {
+      observe() {}
+    },
+    navigator: {
+      mediaDevices: {
+        getUserMedia: options.getUserMedia || (async () => stream),
+        getDisplayMedia: async () => stream,
+      },
+    },
+    AudioContext,
+    AudioWorkletNode,
+    sky: {
+      send: (name, data) => sent.push([name, data]),
+      invoke:
+        options.invoke ||
+        (async (name) =>
+          name === "voice" ? { rate: 24000, capture: false } : {}),
+      on: (name, fn) => {
+        if (name === "ui") emit = fn;
+      },
+    },
+    prefs: {
+      onboarded: true,
+      wayland: false,
+      provider: options.provider || "chatgpt",
+    },
+    tr: (text) => text,
+    displayModel() {},
+    openSettings() {},
+  };
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "bar.js"),
+    "utf8",
+  );
+  vm.runInNewContext(source, sandbox, { filename: "bar.js" });
+  return {
+    elements,
+    sent,
+    ui: (name, data) => emit(name, data),
+    submit: () => elements.get("command").onsubmit({ preventDefault() {} }),
+  };
+}
+
+test("continuous listening survives completed turns and reflects Stop", async () => {
+  const { elements, ui, sent } = loadBar({ provider: "deepseek" });
+  const toggle = elements.get("listenToggle");
+  await ui("busy", false);
+  assert.equal(toggle.hidden, false);
+  assert.equal(toggle["aria-checked"], "false");
+  await toggle.onclick();
+  for (let i = 0; i < 3; i++) {
+    await ui("busy", true);
+    assert.equal(toggle.disabled, false);
+    await ui("busy", false);
+    assert.equal(toggle["aria-checked"], "true");
+  }
+  await toggle.onclick();
+  assert.equal(sent.at(-1)[0], "stop");
+  await ui("reset");
+  assert.equal(toggle["aria-checked"], "false");
+});
+test("a late Whisper refresh cannot reopen a dismissed message or overwrite a new turn", async () => {
+  for (const dismiss of [false, true]) {
+    const check = Promise.withResolvers();
+    const { elements, ui } = loadBar({ invoke: () => check.promise });
+    await ui("whisperUnavailable", "Offline");
+    const pending = elements.get("whisperCheck").onclick();
+    if (dismiss) elements.get("dismiss").onclick();
+    else await ui("status", "New reply");
+    check.resolve("Still offline");
+    await pending;
+    assert.equal(
+      elements.get("answer").textContent,
+      dismiss ? "" : "New reply",
+    );
+    assert(elements.get("whisperHelp").hidden);
+  }
+});
+
+test("the approval notice survives voice updates and clears on dismissal or Stop", async () => {
+  const { elements, ui, submit } = loadBar();
+  const approval = elements.get("approval");
+  const response = elements.get("response");
+  elements.get("identity").hidden = false;
+  await submit();
+  await ui("status", "click…");
+  assert.equal(response.hidden, false);
+  await ui("review", true);
+  await ui("status", "Listening…");
+  await ui("busy", false);
+  assert.equal(approval.hidden, false);
+  assert.equal(response.hidden, true);
+  assert.equal(elements.get("stop").hidden, false);
+  await ui("review", false);
+  assert.equal(approval.hidden, true);
+  assert.equal(response.hidden, true);
+  await ui("status", "Done");
+  assert.equal(response.hidden, false);
+  await ui("review", true);
+  await ui("reset");
+  assert.equal(approval.hidden, true);
+});
+
+test("spoken preview stays out of the input draft and submitting it ends voice", async () => {
+  const { elements, sent, ui, submit } = loadBar();
+  const input = elements.get("prompt");
+  const go = elements.get("go");
+  await submit();
+  assert.equal(go.title, "End voice");
+  await ui("partial", "open discord");
+  assert.equal(input.value, "");
+  assert.equal(input.placeholder, "open discord");
+  assert.equal(go.title, "End voice");
+  assert(!go.classList.contains("text"));
+  await ui("partial", "open discord please");
+  assert.equal(input.value, "");
+  assert.equal(input.placeholder, "open discord please");
+  await submit();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0][0], "stop");
+});
+
+test("a typed draft survives partial and final previews and submits as typed", async () => {
+  const { elements, sent, ui, submit } = loadBar();
+  const input = elements.get("prompt");
+  await submit();
+  input.value = "my draft";
+  input.oninput?.();
+  await ui("partial", "click save");
+  await ui("partial", "click save now");
+  assert.equal(input.value, "my draft");
+  assert(elements.get("go").classList.contains("text"));
+  await submit();
+  assert.deepEqual(sent, [["command", "my draft"]]);
+  assert.equal(input.placeholder, "Ask 屏幕撕裂者…");
+});
+
+test("a second press while voice connects opens no extra microphone", async () => {
+  let resolveVoice;
+  const connecting = new Promise((resolve) => (resolveVoice = resolve));
+  let opened = 0;
+  let stopped = 0;
+  const { sent, ui, submit } = loadBar({
+    invoke: (name) => (name === "voice" ? connecting : Promise.resolve({})),
+    getUserMedia: async () => {
+      opened++;
+      const track = { stop: () => stopped++ };
+      return { getAudioTracks: () => [track], getTracks: () => [track] };
+    },
+  });
+  const first = submit();
+  const second = submit();
+  resolveVoice({ rate: 24000, capture: false });
+  await Promise.all([first, second]);
+  assert.equal(opened, 1);
+  assert.deepEqual(sent, []);
+  await ui("reset");
+  assert.equal(stopped, 1);
+});
+
+test("Windows capture constraint errors retry with default microphone options", async () => {
+  const requests = [];
+  const { submit, sent, ui } = loadBar({
+    getUserMedia: async ({ audio }) => {
+      requests.push(audio);
+      if (audio !== true) throw Error("Invalid capture constraints");
+      return { getAudioTracks: () => [{}], getTracks: () => [] };
+    },
+  });
+  await submit();
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1], true);
+  assert.deepEqual(sent, []);
+  await ui("reset");
+});
+
+test("Windows bar keeps the takeover notice inline", async () => {
+  const { elements, ui } = loadBar();
+  elements.get("identity").hidden = false;
+  await ui("status", "Paused · You took control");
+  assert.equal(elements.get("state").textContent, "Paused");
+  assert.equal(elements.get("response").hidden, true);
+  await ui("status", "Complete");
+  assert.equal(elements.get("state").textContent, "");
+  assert.equal(elements.get("response").hidden, false);
+});

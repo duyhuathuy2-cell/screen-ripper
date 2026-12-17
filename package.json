@@ -1,0 +1,102 @@
+{
+  "name": "screen-ripper",
+  "productName": "屏幕撕裂者",
+  "version": "0.9.0",
+  "private": true,
+  "description": "Windows 语音与文字桌面助手",
+  "author": "Screen Ripper contributors",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "node scripts/start.js",
+    "test": "node --test",
+    "dist:voice": "electron-builder --win zip --x64 --publish never --config.directories.output=dist/voice",
+    "smoke": "node scripts/start.js scripts/smoke.js",
+    "check": "prettier --check app scripts test package.json && node --test",
+    "predist:voice": "node scripts/verify-voice.js",
+    "assets": "node scripts/icon.js"
+  },
+  "build": {
+    "appId": "io.github.duyhuathuy2cell.screenripper",
+    "files": [
+      "app/**",
+      "assets/**",
+      "!node_modules/@tesseract.js-data/eng/4.0.0/**"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "asarUnpack": [
+        "app/desktop_chain.py",
+        "app/volume.py",
+        "app/streaming_voice.py",
+        "app/dsp/*"
+      ],
+      "extraResources": [
+        {
+          "from": "dist/runtime",
+          "to": "runtime",
+          "filter": [
+            "**/*",
+            "!python/bin/**",
+            "!**/__pycache__/**",
+            "!**/*.pyc"
+          ]
+        }
+      ],
+      "icon": "assets/screen-ripper.ico",
+      "target": [
+        "zip"
+      ],
+      "files": [
+        "app/**",
+        "assets/**",
+        "!node_modules/@tesseract.js-data/eng/4.0.0/**",
+        "!node_modules/@koromix/koffi-darwin-*/**",
+        "!node_modules/@koromix/koffi-linux-*/**"
+      ]
+    },
+    "icon": "assets/icon.png",
+    "afterPack": "./scripts/verify-package.js",
+    "artifactName": "ScreenRipper-${version}-${os}-${arch}.${ext}",
+    "extraResources": [
+      "LICENSE",
+      "NOTICE.md",
+      "app-aliases.example.txt"
+    ],
+    "compression": "normal",
+    "toolsets": {
+      "nsis": "1.2.1"
+    }
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "@resvg/resvg-js": "^2.6.2",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "marked": "18.4.1",
+    "prettier": "^3.10.3"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "koffi": "^3.5.0",
+    "tesseract-wasm": "0.11.0",
+    "ws": "^8.23.2"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/duyhuathuy2-cell/screen-ripper.git"
+  },
+  "homepage": "https://github.com/duyhuathuy2-cell/screen-ripper",
+  "bugs": {
+    "url": "https://github.com/duyhuathuy2-cell/screen-ripper/issues"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "overrides": {
+    "@electron/asar": "$@electron/asar",
+    "tar": "8.1.8",
+    "minimatch@>=7": "11.0.13",
+    "semver@7": "7.8.6"
+  }
+}
