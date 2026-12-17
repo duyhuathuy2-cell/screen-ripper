@@ -59,7 +59,7 @@ const languageEntry = () =>
   prefs.languages.find(({ id }) => id === $("language").value);
 const speechBlocked = () => usesWhisper() && languageEntry()?.whisper === false;
 const streamingChinese = () =>
-  selected() === "deepseek" &&
+  (selected() === "deepseek" || (selected() === "chatgpt" && !chatWhisper())) &&
   prefs.streamAvailable &&
   /^zh/.test($("language").value);
 const canSpeak = () =>
@@ -290,6 +290,9 @@ function refreshVoice() {
       $("languageHint").textContent =
         "中文语音由本地 X-ASR 实时识别，识别服务启动失败时尝试使用 Whisper。";
   }
+  if (streamingChinese() && selected() === "chatgpt")
+    $("languageHint").textContent =
+      "中文语音由本机 X-ASR 识别，复杂任务通过 Codex 处理。";
   const live = prefs.liveModels[selected()] || selected() === "minicpm";
   $("capability").textContent = live
     ? tr("Live audio + video")
@@ -334,7 +337,7 @@ function refreshVoice() {
               );
   if (streamingChinese())
     $("voiceNote").textContent =
-      "开启后，手动启动软件时自动打开麦克风。语音在本机识别，复杂任务会按需发送文字和截图给 DeepSeek。说“停止监听”或按 Esc 即可关闭。";
+      "开启后，手动启动软件时自动打开麦克风。语音在本机识别，复杂任务会按需发送文字和截图给所选服务。说“停止监听”或按 Esc 即可关闭。";
   buttons();
 }
 function populate(list, custom = false, saved = prefs.models[selected()]) {

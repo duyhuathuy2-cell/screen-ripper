@@ -4,14 +4,14 @@ Windows 10/11 x64 中文语音与文字桌面助手，支持打开应用、鼠�
 
 ## 快速开始
 
-1. 登录有权限的 GitHub 账号，从 [0.9.1 发布页](https://github.com/duyhuathuy2-cell/screen-ripper/releases/tag/v0.9.1) 下载 ScreenRipper-0.9.1-win-x64.zip，核对 SHA-256。
+1. 登录有权限的 GitHub 账号，从 [0.9.2 发布页](https://github.com/duyhuathuy2-cell/screen-ripper/releases/tag/v0.9.2) 下载 ScreenRipper-0.9.2-win-x64.zip，核对 SHA-256。
 2. 完整解压，保留所有子目录。运行 **屏幕撕裂者.exe**。无需在电脑上安装 Python 或 Conda。
 3. 本机 Codex 通过 CLI 或商店版的 app-server 自动检测 ChatGPT 登录和视觉模型。首次检测不到可用会话会显示 DeepSeek。可以在设置中重新选择 Codex。
 4. DeepSeek 及自定义 API 使用者填写自己的密钥。自定义 API 需兼容 OpenAI Chat Completions、图片输入和工具调用。
 
 ## Voice
 
-使用内置中文识别时，选择 DeepSeek 和简体中文，允许使用麦克风。点“常听”开始，说“停止监听”退出。其他连接的语音能力依赖所选模型。可选的 Whisper 服务器使用本机 8178 端口，分发包不含 Whisper 模型。
+使用内置中文识别时，选择 DeepSeek 或 Codex 和简体中文，Codex 保持外部 Whisper 选项关闭，允许使用麦克风。点“常听”开始，说“你能听到我说话吗”进行本地试麦，说“停止监听”退出。其他连接的语音能力依赖所选模型。可选的 Whisper 服务器使用本机 8178 端口，分发包不含 Whisper 模型。
 
 ## 自动发现应用
 
@@ -32,7 +32,7 @@ Windows 10/11 x64 中文语音与文字桌面助手，支持打开应用、鼠�
 
 ~~~powershell
 npm.cmd ci
-./scripts/restore-runtime.ps1 -PortableZip "$HOME\Downloads\ScreenRipper-0.9.1-win-x64.zip"
+./scripts/restore-runtime.ps1 -PortableZip "$HOME\Downloads\ScreenRipper-0.9.2-win-x64.zip"
 npm.cmd run check
 npm.cmd run smoke
 npm.cmd start

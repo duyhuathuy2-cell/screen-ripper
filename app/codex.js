@@ -214,7 +214,9 @@ class Subscription {
   constructor(_, callbacks, Transport = Server) {
     Object.assign(this, callbacks);
     this.generation = 0;
-    this.rate = this.localVoice ? 16000 : 24000;
+    this.streamChinese =
+      !!this.openStream && !this.localVoice && /^zh(?:-|$)/.test(this.language);
+    this.rate = this.localVoice || this.streamChinese ? 16000 : 24000;
     this.server = new Transport();
     this.server.onError = (message) => this.fail(message);
     this.server.onEvent = (msg) => {
@@ -237,8 +239,9 @@ class Subscription {
       this.prepare,
       this.rate,
     );
-    if (this.localVoice) {
+    if (this.localVoice || this.streamChinese)
       this.shortcuts ??= new LocalCommands();
+    if (this.localVoice) {
       this.request ??= fetch;
       this.speech.useLocalTranscription(
         (audio, signal) =>
@@ -289,6 +292,17 @@ class Subscription {
   }
   async voiceReady() {
     await this.ready;
+    if (this.streamChinese) {
+      if (this.closed) return;
+      this.worker ??= this.openStream((kind, text) =>
+        this.voiceEvent(kind, text),
+      );
+      if (!this.worker || !(await this.worker.ready))
+        throw Error(
+          "本地中文识别启动失败，请检查语音运行环境或在设置中启用 Whisper。",
+        );
+      return;
+    }
     if (this.localVoice) return ready("whisper", this.request);
     if (!this.hasAudio)
       throw Error(
@@ -297,7 +311,32 @@ class Subscription {
   }
   audio(bytes) {
     if (this.closed) return;
+    if (this.worker) return this.worker.push(bytes);
     this.speech.push(bytes);
+  }
+  voiceEvent(kind, value = "") {
+    if (this.closed) return;
+    if (kind === "failure")
+      return this.fail("本地中文识别中断，请重新打开麦克风。");
+    if (kind === "start") {
+      this.interrupt();
+      this.partial?.("");
+      this.status("Listening…");
+      return;
+    }
+    if (kind === "partial") return this.partial?.(value);
+    if (kind === "discard") return this.done("Listening…");
+    if (kind !== "final") return;
+    const text = value.trim();
+    const command = text.replace(/[，,。！？!?\s]/gu, "");
+    if (/^(停止监听|关闭常听|关闭麦克风|停止聆听|停止语音)$/u.test(command))
+      return this.endVoice?.();
+    if (/^(|取消|算了|别点了|停|停止|不要执行|停止操作)$/u.test(command))
+      return this.done("Listening…");
+    const g = this.generation;
+    this.ask(text, null, { streamFinal: true }).catch((e) => {
+      if (g === this.generation) this.fail(e.message);
+    });
   }
   async ask(text, audio, pending) {
     if (this.closed) return;
@@ -320,8 +359,12 @@ class Subscription {
       );
       if (this.closed || g !== this.generation) return;
       this.voiceTurn = null;
+    }
+    if (turnController || pending?.streamFinal) {
       if (text) this.partial?.(text);
       if (!text) return this.done("Listening…");
+      const answer = require("./mic-check").micCheck(text);
+      if (answer) return this.done(answer);
       const workflow = this.workflow?.(text);
       if (workflow) {
         const result = await workflow;
@@ -491,6 +534,7 @@ class Subscription {
     this.voiceTurn = null;
     this.speech.reset();
     this.current = null;
+    this.worker?.close();
     this.server.close();
   }
   fail(message) {

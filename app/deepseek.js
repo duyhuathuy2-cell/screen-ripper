@@ -98,6 +98,11 @@ class DeepSeek extends WhisperGateway {
       return;
     }
     if (kind !== "final") return;
+    const answer = require("./mic-check").micCheck(text);
+    if (answer) {
+      this.partial?.(text);
+      return this.done(answer);
+    }
     const content = dictation(text);
     if (content) {
       this.ask(text, null, { streamFinal: true });

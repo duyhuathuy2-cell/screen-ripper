@@ -1230,9 +1230,14 @@ function connect() {
       mode === "deepseek" || (compactModels && mode === "custom")
         ? whisper.request
         : undefined,
-    openStream: useSnapshots()
-      ? require("./streaming-voice").openStream
-      : undefined,
+    openStream:
+      useSnapshots() ||
+      (windowsCapture &&
+        compactModels &&
+        mode === "chatgpt" &&
+        !config.localVoice)
+        ? require("./streaming-voice").openStream
+        : undefined,
     warmControls: () => guard.access.adapter?.warm?.(),
     endVoice: () => stop(),
     clearAppChoices: () => launcher?.clear(),
@@ -1450,17 +1455,19 @@ ipcMain.handle("voice", async (_, automatic = false) => {
     watchEscape();
     ui("busy", true);
     status(
-      provider() === "chatgpt" && !config.localVoice
-        ? tr("Connecting to ChatGPT…")
-        : liveModels[provider()]
-          ? tr("Connecting to Gemini Live…")
-          : provider() === "openrouter"
-            ? tr("Preparing OpenRouter…")
-            : provider() === "minicpm"
-              ? tr("Loading MiniCPM Live…")
-              : client.openStream && /^zh/.test(client.language)
-                ? "正在准备实时语音…"
-                : tr("Checking local Whisper…"),
+      client.streamChinese
+        ? "正在准备本地中文识别…"
+        : provider() === "chatgpt" && !config.localVoice
+          ? tr("Connecting to ChatGPT…")
+          : liveModels[provider()]
+            ? tr("Connecting to Gemini Live…")
+            : provider() === "openrouter"
+              ? tr("Preparing OpenRouter…")
+              : provider() === "minicpm"
+                ? tr("Loading MiniCPM Live…")
+                : client.openStream && /^zh/.test(client.language)
+                  ? "正在准备实时语音…"
+                  : tr("Checking local Whisper…"),
     );
     try {
       await client.voiceReady();

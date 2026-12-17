@@ -450,3 +450,42 @@ test("ChatGPT routes numbered Whisper commands locally", async () => {
   assert.deepEqual(events, ["Local: Show numbers"]);
   assert(!bot.server.messages.some((m) => m.method === "turn/start"));
 });
+
+test("Chinese mic checks stay local without frames or model turns", async () => {
+  let emit,
+    closed = false;
+  const { bot, events } = client(Mock, {
+    language: "zh-Hans",
+    openStream(fn) {
+      emit = fn;
+      return {
+        ready: Promise.resolve(true),
+        close() {
+          closed = true;
+        },
+      };
+    },
+  });
+  await bot.voiceReady();
+  assert.equal(bot.rate, 16000);
+  emit("start");
+  emit("partial", "你能听到");
+  emit("final", "你能听到我说话吗？");
+  await tick();
+  assert.deepEqual(events, ["能听到。刚才识别到「你能听到我说话吗？」"]);
+  assert(!bot.server.messages.some((m) => m.method === "turn/start"));
+  emit("start");
+  emit("final", "当前屏幕显示了什么");
+  await tick();
+  assert(events.includes("frame"));
+  assert.equal(
+    bot.server.messages.at(-1).p.input.at(-1).text,
+    "当前屏幕显示了什么",
+  );
+  bot.close();
+  assert(closed);
+  assert.equal(
+    require("../app/mic-check").micCheck("输入你能听到我说话吗"),
+    null,
+  );
+});
